@@ -160,14 +160,15 @@ export function GlobeBody({ world, theme, contentKeys, landFadeTarget = 1, ...po
 }
 
 // ── Atmosphere ───────────────────────────────────────────────────────────────────────────────
-export function Atmosphere({ theme }) {
+/** `hovered` swells the glow (Earth is a button when seen from the galaxy). */
+export function Atmosphere({ theme, hovered = false }) {
   const palette = GLOBE_THEMES[theme] ?? GLOBE_THEMES.neutral;
   const material = useMemo(
     () =>
       new ShaderMaterial({
-        uniforms: { glow: { value: new Vector3(0.4, 0.6, 1) } },
+        uniforms: { glow: { value: new Vector3(0.4, 0.6, 1) }, boost: { value: 1 } },
         vertexShader: `varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: `uniform vec3 glow; varying vec3 vN; void main(){ float i = pow(max(0.0, 0.72 - dot(vN, vec3(0.0, 0.0, 1.0))), 3.0); gl_FragColor = vec4(glow, 1.0) * i; }`,
+        fragmentShader: `uniform vec3 glow; uniform float boost; varying vec3 vN; void main(){ float i = pow(max(0.0, 0.72 - dot(vN, vec3(0.0, 0.0, 1.0))), 3.0); gl_FragColor = vec4(glow, 1.0) * i * boost; }`,
         side: BackSide,
         blending: AdditiveBlending,
         transparent: true,
@@ -176,6 +177,7 @@ export function Atmosphere({ theme }) {
     [],
   );
   useEffect(() => { material.uniforms.glow.value.set(...hexToRgb(palette.rim)); }, [material, palette]);
+  useFrame((_, dt) => { const u = material.uniforms.boost; u.value += ((hovered ? 2.6 : 1) - u.value) * (1 - Math.exp(-dt * 8)); });
   useEffect(() => () => material.dispose(), [material]);
   return (
     <mesh scale={1.16} raycast={() => null}>

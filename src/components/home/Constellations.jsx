@@ -1,20 +1,22 @@
 // src/components/home/Constellations.jsx
 //
-// The constellations that drift around the globe. They lie flat on a plane behind it (facing the camera) and the
-// whole ring turns anticlockwise in 2D (Earth.jsx drives the rotation). Each one is:
+// The constellations scattered through the galaxy. Each lies flat (facing the starting camera) in 3D space and is:
 //   - stars: soft round points that glow (additive), a little brighter for brighter stars, gently twinkling
 //   - lines: thin, glowing links between stars
 //   - a faint halo of light around the whole figure
-//   - an invisible hit disc, so it can be hovered and clicked like a country
-// Those with projects / snaps glow warm and can be opened; the others glow cool and can only be hovered.
+//   - an invisible hit disc, so it can be hovered and clicked
+// Those with projects / snaps glow warm, STAY WHERE THEY ARE, and can be opened (the camera flies to them). The
+// others glow cool, ORBIT, and can only be hovered; they drift across the screen and off it.
 //
-// Layout and sizes come from src/globe/constellationRing.js; the shapes from src/constants/constellations.js.
+// Where each one is comes from src/globe/galaxy.js (constellationAnchors); the shapes from src/constants/constellations.js.
 
-import React, { forwardRef, useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { AdditiveBlending, BufferGeometry, CanvasTexture, Color, Float32BufferAttribute, LineBasicMaterial, MeshBasicMaterial, ShaderMaterial } from 'three';
+import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, LineBasicMaterial, MeshBasicMaterial, ShaderMaterial, Vector3 } from 'three';
 import { uiState } from '@/globe/uiState.js';
-import { PLANE_Z, localRadius } from '@/globe/constellationRing.js';
+import { anchorPoint, nearFade } from '@/globe/galaxy.js';
+import { getGlowTexture } from './glow.js';
+import { setHittable } from './hit.js';
 
 const STAR_VERT = /* glsl */ `
   attribute float aSize;
@@ -43,34 +45,25 @@ const STAR_FRAG = /* glsl */ `
   }
 `;
 
-let glowTexture = null;
-const getGlowTexture = () => {
-  if (glowTexture || typeof document === 'undefined') return glowTexture;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(255,255,255,0.85)');
-  grad.addColorStop(0.4, 'rgba(255,255,255,0.22)');
-  grad.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
-  glowTexture = new CanvasTexture(c);
-  return glowTexture;
-};
-
 const WARM = new Color('#ffe3a8');
 const COOL = new Color('#b4cdff');
 const GOLD = new Color('#fff1c2');
 const HALO_WARM = new Color('#ffc766');
 const HALO_COOL = new Color('#6f9bff');
 const _c = new Color();
+const _p = new Vector3();
 
-const Constellation = ({ entry, item, hovered, selected, onHover, onSelect }) => {
-  const hasContent = (entry.projects?.length || 0) + (entry.fotos?.length || 0) > 0;
+/** Largest distance of a star from the figure's centre, in the figure's own units. */
+const localRadius = (c) => c.stars.reduce((m, s) => Math.max(m, Math.hypot(s[0], s[1])), 0.001);
+
+const Constellation = ({ entry, anchor, orbitRef, viewRef, hovered, selected, onHover, onSelect }) => {
+  const hasContent = anchor.selectable;
+  const groupRef = useRef();
+  const hitRef = useRef();
   const gl = useThree((s) => s.gl);
   const lr = useMemo(() => localRadius(entry), [entry]);
   const motion = useRef({ h: 0, s: 0 });
+  const scale = anchor.radius / lr;
 
   const { starGeo, lineGeo, starMat, lineMat, glowMat } = useMemo(() => {
     const n = entry.stars.length;
@@ -111,6 +104,17 @@ const Constellation = ({ entry, item, hovered, selected, onHover, onSelect }) =>
   useEffect(() => () => { starGeo.dispose(); lineGeo.dispose(); starMat.dispose(); lineMat.dispose(); glowMat.dispose(); }, [starGeo, lineGeo, starMat, lineMat, glowMat]);
 
   useFrame((state, delta) => {
+    // Where it is: fixed if it has work, else somewhere on its orbit. Fades out as the camera comes close, and
+    // while a country is open.
+    const g = groupRef.current;
+    _p.set(...anchorPoint(anchor, orbitRef.current.t));
+    g.position.copy(_p);
+    const dist = state.camera.position.distanceTo(_p);
+    const fade = (selected ? 1 : nearFade(dist, 12, 26)) * (1 - viewRef.current.focus); // the one you flew to never fades
+    g.visible = fade > 0.01;
+    setHittable(hitRef.current, fade > 0.5);
+    if (!g.visible) return;
+
     const m = motion.current;
     const k = 1 - Math.exp(-Math.min(delta, 0.05) * 6);
     m.h += ((hovered ? 1 : 0) - m.h) * k;
@@ -119,21 +123,23 @@ const Constellation = ({ entry, item, hovered, selected, onHover, onSelect }) =>
 
     _c.copy(hasContent ? WARM : COOL).lerp(GOLD, lift);
     starMat.uniforms.uColor.value.copy(_c);
-    starMat.uniforms.uBoost.value = (hasContent ? 1.08 : 0.95) + 0.3 * m.h + 0.45 * m.s;
-    starMat.uniforms.uAlpha.value = (hasContent ? 0.95 : 0.7) + 0.25 * lift;
+    // The stars' size in pixels follows how big the figure looks (a far-off orbiter is a small figure of small stars).
+    const figurePx = (anchor.radius / (dist * Math.tan((state.camera.fov * Math.PI) / 360))) * (state.size.height / 2);
+    const sizeScale = Math.min(1.15, Math.max(0.4, figurePx / 80));
+    starMat.uniforms.uBoost.value = ((hasContent ? 1.08 : 0.95) + 0.3 * m.h + 0.45 * m.s) * sizeScale;
+    starMat.uniforms.uAlpha.value = ((hasContent ? 0.95 : 0.7) + 0.25 * lift) * fade;
     starMat.uniforms.uTime.value = state.clock.elapsedTime;
 
     lineMat.color.copy(_c);
-    lineMat.opacity = (hasContent ? 0.5 : 0.3) + 0.3 * m.h + 0.3 * m.s;
+    lineMat.opacity = ((hasContent ? 0.5 : 0.3) + 0.3 * m.h + 0.3 * m.s) * fade;
 
     glowMat.color.copy(hasContent ? HALO_WARM : HALO_COOL).lerp(GOLD, m.s * 0.5);
-    glowMat.opacity = (hasContent ? 0.2 : 0.11) + 0.2 * m.h + 0.25 * m.s;
+    glowMat.opacity = ((hasContent ? 0.2 : 0.11) + 0.2 * m.h + 0.25 * m.s) * fade;
   });
 
-  const [x, y] = [item.ringR * Math.cos(item.angle), item.ringR * Math.sin(item.angle)];
   return (
-    <group position={[x, y, 0]}>
-      <group scale={item.scale}>
+    <group ref={groupRef} visible={false}>
+      <group scale={scale}>
         <mesh material={glowMat} renderOrder={-2}>
           <planeGeometry args={[lr * 3.6, lr * 3.6]} />
         </mesh>
@@ -141,6 +147,7 @@ const Constellation = ({ entry, item, hovered, selected, onHover, onSelect }) =>
         <points geometry={starGeo} material={starMat} frustumCulled={false} />
         {/* The invisible hit disc. */}
         <mesh
+          ref={hitRef}
           onPointerOver={(e) => { e.stopPropagation(); onHover(entry.key); }}
           onPointerOut={(e) => { e.stopPropagation(); onHover(null); }}
           onClick={(e) => {
@@ -157,22 +164,27 @@ const Constellation = ({ entry, item, hovered, selected, onHover, onSelect }) =>
   );
 };
 
-/** The ring of constellations; `ref` is the group Earth turns about +Z. */
-const ConstellationRing = forwardRef(({ entries, layout, hoverKey, selectedKey, onHover, onSelect }, ref) => (
-  <group ref={ref} position={[0, 0, PLANE_Z]}>
-    {layout.items.map((item, i) => (
+/**
+ * @param {{entries: object[], anchors: object[], orbitRef: {current:{t:number}}, viewRef: {current:{focus:number}},
+ *          hoverKey: string|null, selectedKey: string|null, onHover: Function, onSelect: Function}} props
+ *   `anchors[i]` places `entries[i]` (see constellationAnchors in src/globe/galaxy.js).
+ */
+const Constellations = ({ entries, anchors, orbitRef, viewRef, hoverKey, selectedKey, onHover, onSelect }) => (
+  <>
+    {anchors.map((anchor, i) => (
       <Constellation
-        key={item.key}
+        key={anchor.key}
         entry={entries[i]}
-        item={item}
-        hovered={hoverKey === item.key}
-        selected={selectedKey === item.key}
+        anchor={anchor}
+        orbitRef={orbitRef}
+        viewRef={viewRef}
+        hovered={hoverKey === anchor.key}
+        selected={selectedKey === anchor.key}
         onHover={onHover}
         onSelect={onSelect}
       />
     ))}
-  </group>
-));
-ConstellationRing.displayName = 'ConstellationRing';
+  </>
+);
 
-export default ConstellationRing;
+export default Constellations;

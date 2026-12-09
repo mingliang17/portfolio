@@ -1,8 +1,8 @@
 // src/constants/constellations.js
 //
-// The constellations that drift around the home-page globe, and some PLACEHOLDER work attached to a few of
-// them for testing. A constellation behaves like a country: hover for a tooltip, and, if it has projects or
-// snaps, click it to open the polaroid menu. Without any, it can only be hovered.
+// The constellations of the home-page galaxy, and some PLACEHOLDER work attached to a few of them for testing.
+// A constellation behaves like a country: hover for a tooltip, and, if it has projects or snaps, click it to fly
+// there and open the polaroid menu (it stays put). Without any, it can only be hovered, and it orbits.
 //
 // Star coordinates are in a local square, x right, y up, roughly -1…1 (loosely traced from the real shapes).
 // `mag` is brightness (bigger = brighter). `lines` are pairs of star indices.

@@ -1,8 +1,8 @@
 // src/components/home/HomeHints.jsx
 //
-// A small hint bar that teaches the home page's controls. It changes with what the visitor is doing:
-//   - looking at the globe  → how to spin it and how to open a place
-//   - a place is open       → how to scroll the polaroids, open one, and get back out
+// A small hint bar that teaches the home page's controls. It changes with where you are:
+//   galaxy → how to fly somewhere and spin Earth     Earth → how to open a country and get back out
+//   a place is open → how to scroll the polaroids, open one, and get back out
 // It can be dismissed (✕) and brought back (?); the choice is remembered in this browser.
 // The bar itself never takes the pointer, so it cannot get in the way of dragging the globe or the strips.
 import React, { useEffect, useState } from 'react';
@@ -11,12 +11,17 @@ const STORAGE_KEY = 'hp-hints-dismissed';
 
 // [action, what it does]. `touch` is the wording for phones and tablets, where there is no hover or keyboard.
 const HINTS = {
-  globe: [
+  galaxy: [
+    { icon: '◉', mouse: ['Click', 'Earth or a golden constellation to fly there'], touch: ['Tap', 'Earth or a golden constellation to fly there'] },
+    { icon: '✥', mouse: ['Drag', 'to spin the globe'], touch: ['Drag', 'to spin the globe'] },
+    { icon: '✦', mouse: ['Hover', 'a planet or star to see what it is'], touch: ['Tap', 'a planet or star to see what it is'] },
+  ],
+  earth: [
     { icon: '✥', mouse: ['Drag', 'to spin the globe'], touch: ['Drag', 'to spin the globe'] },
     { icon: '◉', mouse: ['Click', 'a teal country or glowing pin to open it'], touch: ['Tap', 'a teal country or glowing pin to open it'] },
-    { icon: '✦', mouse: ['Hover', 'a country or constellation to preview it'], touch: ['Tap', 'a constellation to open its work'] },
+    { icon: '↩', mouse: ['Esc', 'or ✕ to fly back out to the galaxy'], touch: ['✕', 'to fly back out to the galaxy'] },
   ],
-  country: [
+  place: [
     { icon: '↕', mouse: ['Scroll', 'or drag a strip, or rest the mouse near its top or bottom edge'], touch: ['Swipe', 'a strip up or down to browse'] },
     { icon: '▣', mouse: ['Click', 'a polaroid to open it'], touch: ['Tap', 'a polaroid to open it'] },
     { icon: '↩', mouse: ['Esc', 'or ✕, or click empty space, to go back'], touch: ['✕', 'or tap empty space to go back'] },
@@ -30,7 +35,8 @@ const writeDismissed = (value) => {
   try { window.localStorage.setItem(STORAGE_KEY, value ? '1' : '0'); } catch { /* storage blocked: the choice just won't persist */ }
 };
 
-const HomeHints = ({ placeOpen }) => {
+/** @param {{mode: 'galaxy' | 'earth' | 'place'}} props */
+const HomeHints = ({ mode }) => {
   const [dismissed, setDismissed] = useState(false);
   const [touch, setTouch] = useState(false);
 
@@ -48,7 +54,6 @@ const HomeHints = ({ placeOpen }) => {
     );
   }
 
-  const mode = placeOpen ? 'country' : 'globe';
   return (
     <aside key={mode} className="hp-hints" aria-label="How to use this page">
       <ul className="hp-hints-list">
