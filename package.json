@@ -17,8 +17,8 @@
     "@fortawesome/fontawesome-free": "^6.7.2",
     "@gsap/react": "^2.1.2",
     "@react-pdf/renderer": "^4.3.1",
-    "@react-three/drei": "^9.122.0",
-    "@react-three/fiber": "^8.18.0",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@tailwindcss/postcss": "^4.3.3",
     "animejs": "^4.3.5",
     "clsx": "^2.1.1",
@@ -27,8 +27,8 @@
     "motion": "^12.23.26",
     "next": "^16.4.2",
     "postcss": "^8.5.31",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-globe.gl": "^2.25.0",
     "react-responsive": "^9.0.2",
     "solar-calculator": "^0.3.0",
@@ -42,8 +42,8 @@
     "tailwindcss": "^4.1.18"
   },
   "overrides": {
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "engines": {
     "node": ">=20.9.0"

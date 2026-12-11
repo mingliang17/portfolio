@@ -137,12 +137,11 @@ The routing and build options live in `next.config.mjs`; routes are the files in
 
 ## Known caveats
 
-- **React 18 is deprecated in Next.js 16** and will be dropped in Next.js 17 (the build prints a warning).
-  Staying on React 18 was deliberate: the 3D code uses `@react-three/fiber` 8, which needs React 18.
-  The upgrade path is React 19 + `@react-three/fiber` 9 + `@react-three/drei` 10. It is a separate,
-  testable task and should be done before moving to Next.js 17.
-- The Pages Router is used (not the App Router) for the same reason: Next's App Router bundles its own
-  React 19, which `@react-three/fiber` 8 can't run on.
+- **React 19** with `@react-three/fiber` 9 and `@react-three/drei` 10 (upgraded from React 18 / fiber 8 / drei 9, which Next.js 16
+  deprecates). `package.json` pins `react` and `react-dom` in `overrides` so every dependency shares one copy: keep
+  them in step, and within the range `@react-three/fiber` allows (currently React `>=19 <19.4`).
+- The Pages Router is used (not the App Router). With React 19 and fiber 9 the App Router would also work, but moving is a
+  separate task and nothing needs it.
 
 ## What was verified
 

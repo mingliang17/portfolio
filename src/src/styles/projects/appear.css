@@ -1,0 +1,91 @@
+/* ======================================== 
+   APPEAR SECTION STYLES 
+   ======================================== */
+
+/* Fills its <ScrollStage> layer. The stage owns height, pinning and scroll. */
+.appear-section {
+  position: relative;
+  background-color: transparent;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.appear-sticky-viewport {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.appear-canvas-container {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.appear-text-overlay {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.appear-text-overlay h2 {
+  font-size: var(--text-16);
+  margin: 0 0 1rem 0;
+  font-weight: 900;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.appear-text-overlay p {
+  font-size: var(--text-10);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Performance Optimizations */
+.appear-text-overlay {
+  backface-visibility: hidden;
+}
+
+/* Responsive Styles */
+@media (max-width: 1024px) {
+  .appear-text-overlay {
+    max-width: 450px;
+    padding: 1.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .appear-text-overlay {
+    max-width: 400px;
+    padding: 1.5rem;
+  }
+  
+  .appear-text-overlay h2 {
+    font-size: clamp(1.8rem, 5vw, 3rem);
+  }
+  
+  .appear-text-overlay p {
+    font-size: clamp(0.9rem, 1.5vw, 1.1rem);
+  }
+}
+
+@media (max-width: 480px) {
+  .appear-text-overlay {
+    left: 3% !important;
+    right: 3% !important;
+    max-width: 94%;
+    padding: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appear-text-overlay {
+    transition: none !important;
+  }
+}
