@@ -29,6 +29,14 @@ const nextConfig = {
   // three's examples/ESM builds are shipped untranspiled.
   transpilePackages: ['three'],
 
+  experimental: {
+    // Turbopack runs PostCSS (Tailwind, FontAwesome's CSS) in helper processes that call back to the build over
+    // a 127.0.0.1 socket. Some build hosts (Hostinger's GitHub deploy) block that, and the build dies with
+    // "Failed to write page endpoint /404 … node process exited before we could connect to it". Worker threads
+    // do the same work inside the build process, so they need no socket.
+    turbopackPluginRuntimeStrategy: 'workerThreads',
+  },
+
   ...(isStatic
     ? { output: 'export' }
     : {
