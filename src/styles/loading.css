@@ -1,0 +1,57 @@
+/* src/styles/loading.css — the loading screen (src/components/loading/) */
+
+/* Full-screen: above the page, just under the navigation (so you can still navigate away while waiting) */
+.gl-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-navigation, 50) - 1);
+  display: grid;
+  place-items: center;
+  background: #0b0b0d; /* the same near-black as the page's background */
+  opacity: 1;
+  transition: opacity 0.5s ease;
+}
+.gl-overlay--leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gl-stage {
+  width: min(60vmin, 440px);
+  aspect-ratio: 1;
+}
+
+.gl-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The small version, for a section or a model that is still loading */
+.gl-inline {
+  width: 72px;
+  height: 72px;
+}
+
+/* In the server's HTML, before any script has run: a dark screen with a faint disc where the globe will be */
+.gl-ssr {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0b0b0d;
+}
+.gl-ssr-disc {
+  width: min(60vmin, 440px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-sizing: border-box;
+  /* the canvas draws its disc at 84% of its box, so match that */
+  transform: scale(0.84);
+  border: 1px solid rgba(170, 212, 255, 0.12);
+  background: radial-gradient(circle, rgba(110, 165, 235, 0.04), rgba(110, 165, 235, 0.01));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gl-overlay { transition-duration: 0.01s; }
+}

@@ -9,6 +9,7 @@ import {
 } from '@react-three/drei';
 import ModelLoader from '../../components/project/ModelLoaderComponent.jsx';
 import { assetPath } from '@/utils/assetPath.js';
+import GlobeLoader from '@/components/loading/GlobeLoader.jsx';
 
 // Scrolling Camera Component
 const ScrollingCamera = ({ 
@@ -114,7 +115,7 @@ const ModelSection = ({
 
       {!loaded && (
         <div className="model-loading-overlay">
-          <div className="text-white">Loading model…</div>
+          <GlobeLoader className="gl-inline" />
         </div>
       )}
     </div>

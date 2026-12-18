@@ -1,6 +1,6 @@
 // src/assets/index.js
 import { ICONS } from "./icons.js";
-import { assetPath } from "@/utils/assetPath.js";
+import { assetPath } from "../utils/assetPath.js";
 
 // ===================================
 // 3D MODELS & TEXTURES

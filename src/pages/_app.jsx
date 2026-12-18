@@ -9,6 +9,7 @@ import '@/styles/index.css';
 import Navbar from '@/components/common/Navbar.jsx';
 import { useNavbarHeight } from '@/hooks/index.js';
 import SphereBackground from '@/sphere/SphereBackground.jsx';
+import LoadingOverlay from '@/components/loading/LoadingOverlay.jsx';
 
 export default function App({ Component, pageProps }) {
   const navRef = useRef(null);
@@ -27,6 +28,8 @@ export default function App({ Component, pageProps }) {
         <Navbar ref={navRef} />
         <Component {...pageProps} />
       </main>
+      {/* The loading screen: up while any page or section holds it (see components/loading/loadingGate.js). */}
+      <LoadingOverlay />
     </>
   );
 }

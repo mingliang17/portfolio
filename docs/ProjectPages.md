@@ -10,7 +10,8 @@ background (see `SphereBackground.md`). You can build a page at three levels of 
 | **2. New section type** | one component + one `registerSectionType` call | a layout several projects will share |
 | **3. Bespoke page** | one hand-written React file | a project that needs its own layout, mixed with templates |
 
-`/projects` lists every project in `constants/projectsData.js` automatically.
+`/projects` lists every project in `constants/projectsData.js` automatically. Give a project a `location` there and it is
+also pinned on the home-page globe (see `Globe.md`).
 
 ```
 src/
@@ -19,9 +20,14 @@ src/
     showcaseProjects.js      two placeholder projects: Atlas (level 1) and Lumen (level 3)
   projects/
     normalize.js             data → ordered section configs (pure, tested)
+    checkpointMath.js        blending a model/camera between `checkpoints` as you scroll (pure, tested)
+    meshAnimations.js        what Explode and Appear do to each mesh (pure, tested)
     sectionTypes.jsx         the section-type REGISTRY + section(type, config)
     buildSections.js         project → ScrollStage sections
     ProjectStage.jsx         ScrollStage + section dots
+  sections/projects/         the section components. Explode and Appear are thin wrappers over CheckpointModelSection
+    CheckpointModelSection.jsx   shared body: canvas, moving the model and camera through the checkpoints, text, dots
+    useClonedModel.js            loads a model, gives the section its own copy, and frees it afterwards
     customPages.js           id → bespoke page component
     blocks/                  layout sections (Split, Gallery, MediaSection, Stats, Timeline) + the Media image/video primitive
     pages/Lumen.jsx          a bespoke page
@@ -90,6 +96,15 @@ Every entry also accepts: `id`, `label` (nav dot tooltip), `sphere` (background 
 `length` is how many screens (defaults are sensible), `checkpoints` makes scrolling settle on each step.
 
 ---
+
+### The checkpoint sections (`explode`, `appear`)
+
+Both fly a 3D model through the project's `checkpoints` as you scroll and fade each checkpoint's title and
+description in and out. They share `CheckpointModelSection`; they differ only in what happens to the model's meshes
+(`meshAnimations.js`), the accent colour (cyan / magenta), and where the camera looks. To make a third kind, write one
+function `(model, progress, params) => void` in `meshAnimations.js` and a three-line wrapper like `ExplodeSection.jsx`.
+Models are loaded with `useClonedModel` (a private copy per section, freed on unmount), and smoothing is
+frame-rate independent (`frameFactor`), so it feels the same on a 144 Hz screen as on a 60 Hz one.
 
 ## 2. A new reusable section type
 
@@ -161,4 +176,5 @@ For sections to show it, give them a transparent background.
 
 `npm test` covers the data layer (`src/projects/projects.test.mjs`): legacy and array forms, id
 de-duplication, every built-in type implemented, and that **every image/video the showcase projects
-reference exists in `public/`**.
+reference exists in `public/`**; and the checkpoint maths and mesh animations
+(`src/projects/checkpointMath.test.mjs`).

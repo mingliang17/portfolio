@@ -1,48 +1,45 @@
 import React, { useRef, useMemo, useEffect } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera, Environment } from '@react-three/drei';
-import * as THREE from 'three';
+import { Euler, Quaternion, Vector3 } from 'three';
 import ModelLoader from '../../components/project/ModelLoaderComponent.jsx';
 import { assetPath } from '@/utils/assetPath.js';
+import { frameFactor } from '@/projects/checkpointMath.js';
+
+const X_OFFSET = 3.5; // the model sits to one side of the text, alternating with each checkpoint
+const DEFAULT_POSE = { camera: new Vector3(0, 0, 8), rotation: new Quaternion() };
 
 const RotatingModel = ({ config, rawProgress, modelAnimationSmoothing = 0.08 }) => {
   const groupRef = useRef();
   const { camera } = useThree();
-  const checkpoints = config.checkpoints || [];
 
-  useFrame(() => {
-    if (!groupRef.current || checkpoints.length === 0) return;
+  // Each checkpoint's camera position and model rotation, worked out once (not every frame).
+  const poses = useMemo(
+    () => (config.checkpoints || []).map((cp) => ({
+      camera: new Vector3(...(cp.cameraPos || [0, 0, 8])),
+      rotation: new Quaternion().setFromEuler(new Euler(...(cp.modelRot || [0, 0, 0]))),
+    })),
+    [config.checkpoints],
+  );
+  const work = useMemo(() => ({ camera: new Vector3(), rotation: new Quaternion(), position: new Vector3() }), []);
 
-    const total = checkpoints.length - 1;
-    const progressIdx = rawProgress * total;
-    const lowerIdx = Math.floor(progressIdx);
-    const upperIdx = Math.ceil(progressIdx);
-    const ratio = progressIdx - lowerIdx;
+  useFrame((_, delta) => {
+    if (!groupRef.current || poses.length === 0) return;
+    const k = frameFactor(modelAnimationSmoothing, Math.min(delta, 0.1)); // the same feel at any refresh rate
 
-    const cpA = checkpoints[lowerIdx] || {};
-    const cpB = checkpoints[upperIdx] || {};
+    const progressIdx = rawProgress * (poses.length - 1);
+    const lower = Math.floor(progressIdx);
+    const upper = Math.ceil(progressIdx);
+    const ratio = progressIdx - lower;
+    const a = poses[lower] || DEFAULT_POSE;
+    const b = poses[upper] || DEFAULT_POSE;
 
-    // Camera Zoom/Pos Interpolation
-    const camA = new THREE.Vector3(...(cpA.cameraPos || [0, 0, 8]));
-    const camB = new THREE.Vector3(...(cpB.cameraPos || [0, 0, 8]));
-    camera.position.lerp(camA.clone().lerp(camB, ratio), modelAnimationSmoothing);
+    camera.position.lerp(work.camera.copy(a.camera).lerp(b.camera, ratio), k);
+    groupRef.current.quaternion.slerp(work.rotation.copy(a.rotation).slerp(b.rotation, ratio), k);
 
-    // Rotation Interpolation
-    const quatA = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(...(cpA.modelRot || [0, 0, 0]))
-    );
-    const quatB = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(...(cpB.modelRot || [0, 0, 0]))
-    );
-    groupRef.current.quaternion.slerp(quatA.clone().slerp(quatB, ratio), modelAnimationSmoothing);
-
-    // Side-Shift Interpolation
-    const xOffset = 3.5;
-    const shiftA = lowerIdx % 2 === 0 ? xOffset : -xOffset;
-    const shiftB = upperIdx % 2 === 0 ? xOffset : -xOffset;
-    const posA = new THREE.Vector3(shiftA, 0, 0);
-    const posB = new THREE.Vector3(shiftB, 0, 0);
-    groupRef.current.position.lerp(posA.lerp(posB, ratio), modelAnimationSmoothing);
+    const shiftA = lower % 2 === 0 ? X_OFFSET : -X_OFFSET;
+    const shiftB = upper % 2 === 0 ? X_OFFSET : -X_OFFSET;
+    groupRef.current.position.lerp(work.position.set(shiftA + (shiftB - shiftA) * ratio, 0, 0), k);
   });
 
   return (

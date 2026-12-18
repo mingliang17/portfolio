@@ -2,7 +2,7 @@
 // Add a project there and it becomes routable automatically (dev, `next start` and static export).
 import dynamic from 'next/dynamic';
 import Head from 'next/head';
-import PageLoading from '@/components/common/PageLoading.jsx';
+import PageLoading from '@/components/loading/PageLoading.jsx';
 import { getProjectById, getProjectIds } from '@/constants/projectsData.js';
 import { projectTitle } from '@/projects/normalize.js';
 

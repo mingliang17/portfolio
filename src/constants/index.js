@@ -1,5 +1,9 @@
 // src/constants/index.js
 import { CONSTELLATIONS, CONSTELLATION_PROJECTS, CONSTELLATION_FOTOS } from './constellations.js';
+import { ALL_PROJECTS as SITE_PROJECTS } from './projectsData.js';
+import { projectTitle, projectCover } from '../projects/normalize.js';
+import { assetPath } from '../utils/assetPath.js';
+import { placedCards, mergeCountries } from '../globe/placement.js';
 
 const createProjectLink = (id) => `/projects/${id}`;
 const createFotoLink = (id) => `/fotos/${id}`;
@@ -8,8 +12,8 @@ const createFotoLink = (id) => `/fotos/${id}`;
 const proj = (seed) => `https://picsum.photos/seed/prj${seed}/800/600`;
 const foto = (seed) => `https://picsum.photos/seed/fot${seed}/600/800`;
 
-// ─── 20 Placeholder Projects ─────────────────────────────────────────────────
-const REAL_PROJECTS = [
+// ─── 20 Placeholder Projects (stand-ins: their pages do not exist) ───────────
+const PLACEHOLDER_PROJECTS = [
   { id: 'proj-au-1', title: 'Sydney Cultural Hub', country: 'Australia', heroImage: proj(1), link: createProjectLink('proj-au-1'), pinColor: '#FF6B6B' },
   { id: 'proj-au-2', title: 'Melbourne Civic Tower', country: 'Australia', heroImage: proj(2), link: createProjectLink('proj-au-2'), pinColor: '#4ECDC4' },
   { id: 'proj-au-3', title: 'Brisbane River Precinct', country: 'Australia', heroImage: proj(3), link: createProjectLink('proj-au-3'), pinColor: '#FFE66D' },
@@ -32,10 +36,16 @@ const REAL_PROJECTS = [
   { id: 'proj-za-3', title: 'Durban Waterfront', country: 'South Africa', heroImage: proj(20), link: createProjectLink('proj-za-3'), pinColor: '#4ECDC4' },
 ];
 
-const ALL_PROJECTS = [...REAL_PROJECTS, ...CONSTELLATION_PROJECTS]; // constellations hold placeholder work too
+// Your real projects that have a `location` (src/constants/projectsData.js), then the placeholders. Constellations hold placeholder work too.
+const PLACED_PROJECTS = placedCards(Object.values(SITE_PROJECTS), {
+  title: projectTitle,
+  cover: (p) => assetPath(projectCover(p)), // the polaroid texture is loaded as-is, so it needs the deployment's base path
+  link: (id) => createProjectLink(id),
+});
+const ALL_PROJECTS = [...PLACED_PROJECTS, ...PLACEHOLDER_PROJECTS, ...CONSTELLATION_PROJECTS];
 
 // ─── 20 Placeholder Fotos ────────────────────────────────────────────────────
-const REAL_FOTOS = [
+const PLACEHOLDER_FOTOS = [
   { id: 'foto-au-1', title: 'Sydney Opera House', country: 'Australia', heroImage: foto(1), link: createFotoLink('foto-au-1'), date: 'Mar 2023', caption: 'Golden hour at the harbour', pinColor: '#FF6B6B' },
   { id: 'foto-au-2', title: 'Great Barrier Reef', country: 'Australia', heroImage: foto(2), link: createFotoLink('foto-au-2'), date: 'Jun 2023', caption: 'Underwater wonder', pinColor: '#4ECDC4' },
   { id: 'foto-cn-1', title: 'Shanghai Bund', country: 'China', heroImage: foto(3), link: createFotoLink('foto-cn-1'), date: 'Aug 2023', caption: 'Skyline at night', pinColor: '#FFE66D' },
@@ -58,23 +68,31 @@ const REAL_FOTOS = [
   { id: 'foto-za-3', title: 'Table Mountain Clouds', country: 'South Africa', heroImage: foto(20), link: createFotoLink('foto-za-3'), date: 'Sep 2022', caption: 'Tablecloth mist' },
 ];
 
-const ALL_FOTOS = [...REAL_FOTOS, ...CONSTELLATION_FOTOS];
+const ALL_FOTOS = [...PLACEHOLDER_FOTOS, ...CONSTELLATION_FOTOS];
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 const projectsFor = (country) => ALL_PROJECTS.filter(p => p.country === country);
 const fotosFor = (country) => ALL_FOTOS.filter(f => f.country === country);
 
 // ─── Globe: country-based structure ─────────────────────────────────────────
-export const globeProjects = [
-  { country: 'Australia', iso: 'au', lat: -25.27, lon: 133.78, projects: projectsFor('Australia'), fotos: fotosFor('Australia') },
-  { country: 'China', iso: 'cn', lat: 35.86, lon: 104.20, projects: projectsFor('China'), fotos: fotosFor('China') },
-  { country: 'United States', iso: 'us', lat: 37.09, lon: -95.71, projects: projectsFor('United States'), fotos: fotosFor('United States') },
-  { country: 'United Kingdom', iso: 'gb', lat: 55.38, lon: -3.44, projects: projectsFor('United Kingdom'), fotos: fotosFor('United Kingdom') },
-  { country: 'Japan', iso: 'jp', lat: 36.20, lon: 138.25, projects: projectsFor('Japan'), fotos: fotosFor('Japan') },
-  { country: 'Brazil', iso: 'br', lat: -14.24, lon: -51.93, projects: projectsFor('Brazil'), fotos: fotosFor('Brazil') },
-  { country: 'Germany', iso: 'de', lat: 51.17, lon: 10.45, projects: projectsFor('Germany'), fotos: fotosFor('Germany') },
-  { country: 'South Africa', iso: 'za', lat: -30.56, lon: 22.94, projects: projectsFor('South Africa'), fotos: fotosFor('South Africa') },
+// Each country: where its pin goes (lat/lon), its projects and its snaps. A country a located project is in (Sri
+// Lanka, for MH1) is added automatically, with the pin on the project's city rather than the country's middle.
+const GLOBE_COUNTRIES = [
+  { country: 'Australia', iso: 'au', lat: -25.27, lon: 133.78 },
+  { country: 'China', iso: 'cn', lat: 35.86, lon: 104.2 },
+  { country: 'United States', iso: 'us', lat: 37.09, lon: -95.71 },
+  { country: 'United Kingdom', iso: 'gb', lat: 55.38, lon: -3.44 },
+  { country: 'Japan', iso: 'jp', lat: 36.2, lon: 138.25 },
+  { country: 'Brazil', iso: 'br', lat: -14.24, lon: -51.93 },
+  { country: 'Germany', iso: 'de', lat: 51.17, lon: 10.45 },
+  { country: 'South Africa', iso: 'za', lat: -30.56, lon: 22.94 },
 ];
+
+export const globeProjects = mergeCountries(GLOBE_COUNTRIES, Object.values(SITE_PROJECTS)).map((c) => ({
+  ...c,
+  projects: projectsFor(c.country),
+  fotos: fotosFor(c.country),
+}));
 
 // ─── Sorted accessors (selected country first) ────────────────────────────────
 // The selected place's own work first (A–Z), then everything else grouped by country (A–Z), then by title.

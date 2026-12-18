@@ -14,6 +14,8 @@ import HomeHints from '../components/home/HomeHints.jsx';
 import { globeProjects, constellationEntries, getSortedProjects, getSortedFotos } from '../constants/index.js';
 import { uiState } from '../globe/uiState.js';
 import { GLOBE_FOV } from '../globe/constants.js';
+import { loadWorld } from '../globe/useWorld.js';
+import { useLoadingGate } from '../components/loading/loadingGate.js';
 
 // SHELVED: set SHOW_CAMERA_INTRO to true to bring the viewfinder intro back (src/components/home/CameraIntro.jsx).
 const SHOW_CAMERA_INTRO = false;
@@ -35,6 +37,16 @@ const STAR_NAVIGATION_POINTS = [
 
 // ── Home ──────────────────────────────────────────────────────────────────────
 const Home = () => {
+  // Hold the loading screen until the country data has arrived (or has failed: the globe still works without it).
+  const [worldSettled, setWorldSettled] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const settle = () => alive && setWorldSettled(true);
+    loadWorld().then(settle, settle);
+    return () => { alive = false; };
+  }, []);
+  useLoadingGate(!worldSettled);
+
   const [introComplete,   setIntroComplete]   = useState(!SHOW_CAMERA_INTRO);
   const [globeTheme,      setGlobeTheme]      = useState('neutral');
   const [selectedCountry, setSelectedCountry] = useState(null); // name, as the project/photo data knows it

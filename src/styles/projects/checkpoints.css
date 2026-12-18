@@ -1,0 +1,109 @@
+/* ========================================
+   CHECKPOINT MODEL SECTIONS (Explode, Appear)
+   src/sections/projects/CheckpointModelSection.jsx. The accent colour is set per section by --cp-rgb etc.
+   ======================================== */
+
+/* Fills its <ScrollStage> layer. The stage owns height, pinning and scroll. */
+.cp-section {
+  --cp-accent: #00ffcc;
+  --cp-accent-2: #00ff88;
+  --cp-rgb: 0, 255, 204; /* the accent as r, g, b, for rgba() */
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: transparent;
+  overflow: hidden;
+  isolation: isolate;
+}
+.cp-section--magenta {
+  --cp-accent: #ff00cc;
+  --cp-accent-2: #ff0088;
+  --cp-rgb: 255, 0, 204;
+}
+
+.cp-sticky {
+  position: relative;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.cp-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+/* The checkpoint text. Its opacity and transform are set from scroll (CheckpointOverlay.jsx). */
+.cp-text {
+  position: absolute;
+  top: 50%;
+  max-width: 500px;
+  padding: 2rem;
+  color: white;
+  z-index: 10;
+  pointer-events: none;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.cp-text--left { left: 5%; right: auto; text-align: left; }
+.cp-text--right { right: 5%; left: auto; text-align: right; }
+.cp-text h2 {
+  font-size: clamp(2rem, 5vw, 4.5rem);
+  font-weight: 900;
+  margin: 0 0 1rem 0;
+  line-height: 1.1;
+}
+.cp-text p {
+  font-size: clamp(1rem, 1.5vw, 1.3rem);
+  color: var(--cp-accent);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Progress dots, bottom centre: the current checkpoint's is a wide pill in the accent colour */
+.cp-dots {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 0.6rem;
+  z-index: 20;
+}
+.cp-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cp-dot--active {
+  width: 32px;
+  background: linear-gradient(90deg, var(--cp-accent), var(--cp-accent-2));
+  box-shadow: 0 0 20px rgba(var(--cp-rgb), 0.7);
+}
+
+/* The % readout, top right */
+.cp-percent {
+  position: absolute;
+  top: 2rem;
+  right: 2rem;
+  color: rgba(var(--cp-rgb), 0.6);
+  font-size: clamp(0.9rem, 1.2vw, 1.1rem);
+  font-weight: 600;
+  font-family: monospace;
+  z-index: 20;
+  pointer-events: none;
+}
+
+@media (max-width: 480px) {
+  .cp-text {
+    left: 3%;
+    right: 3%;
+    max-width: 94%;
+    padding: 1rem;
+  }
+}

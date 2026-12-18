@@ -1,5 +1,5 @@
-// src/constants/projectsData.js
-// EXAMPLE: Updated with background configurations for SpinSection
+// src/constants/projectsData.js — the site's projects. Add one to ALL_PROJECTS (bottom) and it gets a page at
+// /projects/<id> and a card on /projects. Give it a `location` and it is also pinned on the home-page globe.
 
 import { PROJECT_ASSETS } from '../assets/index.js';
 import { findSection } from '../projects/normalize.js';
@@ -9,6 +9,8 @@ export const PROJECT_MH1 = {
   id: 'mh1',
   title: 'Project MH1',
   tag: 'Research',
+  // Where it is: puts it on the home-page globe, with the pin on the city (see src/globe/placement.js).
+  location: { country: 'Sri Lanka', iso: 'lk', city: 'Colombo', lat: 6.9271, lon: 79.8612 },
   summary: 'Redefining agriculture through genetic innovation: an interactive 3D reconstruction.',
   assets: {
     hero: PROJECT_ASSETS.mh1.hero,

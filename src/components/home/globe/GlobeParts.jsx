@@ -24,6 +24,13 @@ import { GLOBE_RADIUS } from '@/globe/constants.js';
 const TEXTURE_W = 4096;
 const TEXTURE_H = 2048;
 
+// How much the globe glows. Two sources: a fresnel rim painted on the globe itself, and a soft shell of light just
+// outside it (Atmosphere). Turn these down for a cleaner, flatter look; up for more halo.
+const RIM_STRENGTH = 0.22; // was 0.55
+const ATMOSPHERE_STRENGTH = 0.4; // was 1 (the shell's brightness)
+const ATMOSPHERE_SCALE = 1.1; // the shell's radius relative to the globe's (was 1.16: a smaller, tighter halo)
+const ATMOSPHERE_HOVER_BOOST = 1.7; // how much it swells when Earth is hovered in the galaxy view (was 2.6)
+
 // ── Body ─────────────────────────────────────────────────────────────────────────────────────
 const bodyVertex = /* glsl */ `
   varying vec2 vUv;
@@ -74,7 +81,7 @@ const bodyFragment = /* glsl */ `
     float grat = 1.0 - min(min(gd.x, gd.y), 1.0);
     col = mix(col, gratColor, grat * gratAlpha * mix(1.0, 0.45, land.a));
 
-    col += rimColor * pow(1.0 - facing, 3.0) * 0.55;
+    col += rimColor * pow(1.0 - facing, 3.0) * ${RIM_STRENGTH.toFixed(3)};
     gl_FragColor = vec4(col, 1.0);
   }
 `;
@@ -166,7 +173,7 @@ export function Atmosphere({ theme, hovered = false }) {
   const material = useMemo(
     () =>
       new ShaderMaterial({
-        uniforms: { glow: { value: new Vector3(0.4, 0.6, 1) }, boost: { value: 1 } },
+        uniforms: { glow: { value: new Vector3(0.4, 0.6, 1) }, boost: { value: ATMOSPHERE_STRENGTH } },
         vertexShader: `varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         fragmentShader: `uniform vec3 glow; uniform float boost; varying vec3 vN; void main(){ float i = pow(max(0.0, 0.72 - dot(vN, vec3(0.0, 0.0, 1.0))), 3.0); gl_FragColor = vec4(glow, 1.0) * i * boost; }`,
         side: BackSide,
@@ -177,10 +184,10 @@ export function Atmosphere({ theme, hovered = false }) {
     [],
   );
   useEffect(() => { material.uniforms.glow.value.set(...hexToRgb(palette.rim)); }, [material, palette]);
-  useFrame((_, dt) => { const u = material.uniforms.boost; u.value += ((hovered ? 2.6 : 1) - u.value) * (1 - Math.exp(-dt * 8)); });
+  useFrame((_, dt) => { const u = material.uniforms.boost; u.value += ((hovered ? ATMOSPHERE_STRENGTH * ATMOSPHERE_HOVER_BOOST : ATMOSPHERE_STRENGTH) - u.value) * (1 - Math.exp(-dt * 8)); });
   useEffect(() => () => material.dispose(), [material]);
   return (
-    <mesh scale={1.16} raycast={() => null}>
+    <mesh scale={ATMOSPHERE_SCALE} raycast={() => null}>
       <sphereGeometry args={[GLOBE_RADIUS, 64, 48]} />
       <primitive object={material} attach="material" />
     </mesh>

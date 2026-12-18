@@ -10,11 +10,14 @@ scripts/build-globe-data.mjs       regenerates that file (only needed to update 
 public/assets/constellations/      placeholder images for the constellations' test projects and snaps
 src/constants/constellations.js    the constellation shapes + their PLACEHOLDER projects and snaps
 src/constants/planets.js           the Sun and planets: size, colour, orbit, speed
+scripts/build-land-mask.mjs        regenerates src/globe/landMask.js (the loading screen's dotted map) from the country data
 src/globe/                         pure modules, unit-tested in Node
   topo.js                          TopoJSON → countries, borders; antimeridian + pole handling; point-in-polygon
   geo.js                           lon/lat ↔ 3D, "turn to face a country", camera distance, densified lines
   tessellate.js                    triangle mesh of one country (for the hover / selection highlight)
   galaxy.js                        where everything is (fixed slots, orbits) and how the camera travels (spring, banking, warp)
+  placement.js                     puts real projects on the globe: a project's `location` → its card and its pin
+  gores.js, landMask.js            the loading screen's globe: panel geometry, and the 2.5° land/sea grid it draws
   themes.js, constants.js          Day / Neutral / Night palettes; globe size and field of view
   landCanvas.js, useWorld.js       paints the country-fill texture; loads and decodes the data
   uiState.js                       tiny shared flags (pointer over a polaroid? where are the columns?)
@@ -25,6 +28,7 @@ src/components/home/
   SolarSystem.jsx                  the Sun, planets (hand-shaded, Saturn has rings) and orbit lines
   Constellations.jsx               draws the constellations (glowing stars, lines, halo, hit area); fixed or orbiting
   glow.js, hit.js                  shared glow texture; switch a mesh's hit-testing on and off
+src/components/loading/            the loading screen: GlobeLoader (canvas), LoadingOverlay, PageLoading, loadingGate, phases
   globe/GlobeParts.jsx             ocean + land shader, atmosphere, borders, highlight
   StripCarousel.jsx                the polaroid menu (its own canvas, over the globe)
 src/utils/stripFrame.js            the polaroid columns' layout and hand-made wobble (pure, tested)
@@ -94,6 +98,52 @@ Tuned by constants at the top of `src/utils/stripFrame.js`:
 How much another place's photo is faded: `OTHER_GRAY` (1 = no colour left) and `OTHER_PHOTO_OPACITY` (0.5) in
 `StripCarousel.jsx`. A short list is repeated to fill the strip, so it is never bare.
 
+## Putting a project on the globe
+
+Give a project in `src/constants/projectsData.js` a `location` and it appears on the globe, under its country, with
+a polaroid in the strip, and the country's pin is planted **on the city**, not in the middle of the country:
+
+```js
+export const PROJECT_MH1 = {
+  id: 'mh1',
+  …
+  location: { country: 'Sri Lanka', iso: 'lk', city: 'Colombo', lat: 6.9271, lon: 79.8612 },
+};
+```
+
+* `country` is the name the globe groups by; `iso` is the lower-case 2-letter code that matches
+  `public/data/countries-50m.json` (so the country lights up and can be opened); `lat`/`lon` are the pin.
+* A country the globe does not list yet (Sri Lanka) is added automatically. For a country that is listed, the pin
+  moves to the first located project's city. Several projects in one country share one pin and one strip.
+* The polaroid shows the project's cover image and links to `/projects/<id>`. A project **without** a `location`
+  is simply not on the globe.
+* `npm test` checks that every `location` is valid and that its `iso` is a real country on the globe.
+* The 20 other projects and snaps on the globe are **placeholders** (`PLACEHOLDER_PROJECTS` and `PLACEHOLDER_FOTOS`
+  in `src/constants/index.js`, with `picsum.photos` images and links to pages that do not exist). Replace them as you go.
+
+## The glow
+
+Two things make Earth glow, both set by constants at the top of `src/components/home/globe/GlobeParts.jsx`:
+`RIM_STRENGTH` (a thin fresnel rim painted on the globe, 0.22) and `ATMOSPHERE_STRENGTH` / `ATMOSPHERE_SCALE` (a soft
+shell of light just outside it, 0.4 and 1.1). `ATMOSPHERE_HOVER_BOOST` is how much the shell swells when you hover
+Earth from the galaxy view. The old values are in the comments beside each constant.
+
+## The loading screen
+
+`src/components/loading/`. A globe cut into gores: six translucent panels with seven blanks between and around them
+(the front of a sphere cut into 26 strips shows 13: blank, panel, blank, …), each panel carrying its slice of a dotted
+world map. It waits with a slow drift, and when everything has loaded it makes one full spin and fades away.
+
+* **It is up whenever something is loading.** Anything that makes the visitor wait calls `useLoadingGate(active)`
+  (or `holdLoading()`), from `loadingGate.js`. `PageLoading` does it for pages loaded with `next/dynamic`; the home
+  page holds it until the country data has arrived (or failed). When the last hold lets go, the globe spins.
+* **It never nags.** A load shorter than 120 ms shows nothing; once shown it stays at least 600 ms; and it lets go
+  after 20 s whatever is still loading. The life cycle is a small state machine (`phases.js`, tested).
+* **The same graphic is the small spinner** inside a section that is still fetching its model (`<GlobeLoader className="gl-inline" />`).
+* The map is generated, not drawn: `node scripts/build-land-mask.mjs` rasterises `countries-50m.json` into
+  `src/globe/landMask.js` (2 KB). The geometry (strips, panel outlines, projection) is in `src/globe/gores.js`.
+* `prefers-reduced-motion`: no drift, and no spin, just a fade.
+
 ## The galaxy
 
 Everything is placed in `src/globe/galaxy.js` (pure, unit-tested) and the numbers are meant to be tuned there:
@@ -148,5 +198,6 @@ there too, which is why a broken drag is easy to miss.) The cursor is set on the
 `npm test` covers the globe maths (conventions agree with three.js `SphereGeometry`, picking, framing, tessellation
 area, border densifying), the polaroid layout (10% buffer, columns, scrolling, the seeded wobble), the galaxy
 (Earth small at first, planet orbits, fixed vs orbiting constellations, no overlaps or off-screen anchors at any screen
-shape, fly-to projection, the camera spring) and the constellation data (valid shapes, some with work and some
-without, real images and links).
+shape, fly-to projection, the camera spring), the constellation data (valid shapes, some with work and some
+without, real images and links), real projects on the globe (MH1 is in Colombo, and on land), the loading screen's
+geometry, land mask and life cycle.

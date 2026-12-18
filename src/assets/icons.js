@@ -1,4 +1,4 @@
-import { assetPath } from "@/utils/assetPath.js";
+import { assetPath } from "../utils/assetPath.js";
 
 export const ICONS = {
   github: {

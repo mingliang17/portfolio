@@ -19,6 +19,7 @@ import { StageContext, SceneContext, useSceneProgress, useSceneVisible } from '.
 import { StageEngine } from './engine/StageEngine.js';
 import { buildTimeline, resolveIndex } from './engine/timeline.js';
 import ScrollDebug from './ScrollDebug.jsx';
+import GlobeLoader from '@/components/loading/GlobeLoader.jsx';
 
 // A failing section (e.g. a 3D model or HDR that fails to load) must not unmount the
 // whole page. Without this, one rejected fetch inside a <Canvas> blanked every section.
@@ -69,7 +70,7 @@ const SceneHost = React.memo(function SceneHost({ section, index, engine, progre
       <SceneBoundary id={section.id}>
         {/* Loading stays LOCAL to the section. Without this, a section that suspends makes React hide
             the whole stage (display: none !important) → the document collapses → scrollY resets to 0. */}
-        <Suspense fallback={<div className="scene-loading" aria-busy="true" />}>
+        <Suspense fallback={<div className="scene-loading" aria-busy="true"><GlobeLoader className="gl-inline" /></div>}>
           {mounted ? section.render(scene) : null}
         </Suspense>
       </SceneBoundary>

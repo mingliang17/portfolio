@@ -10,7 +10,7 @@
 @import './base.css';
 
 /* === COMPONENTS === */
-@import './components.css';
+@import './loading.css';
 @import './navbar.css';
 @import './footer.css';
 @import './home.css';
@@ -34,10 +34,8 @@
 @import './projects/map.css';
 @import './projects/model.css';
 @import './projects/spin.css';
-@import './projects/anime.css';
 @import './projects/hero.css';
-@import './projects/explode.css';
-@import './projects/appear.css';
+@import './projects/checkpoints.css';
 @import './projects/blocks.css';
 
 /* === TAILWINDCSS === */
